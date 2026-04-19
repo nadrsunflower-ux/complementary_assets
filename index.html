@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Chapter 9. Complementary Assets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0e27;
+    --fg: #f5f6fa;
+    --accent: #ffd93d;
+    --accent2: #6bcbef;
+    --accent3: #ff6b6b;
+    --accent4: #51cf66;
+    --muted: #8892b0;
+    --card: #151a3a;
+    --card2: #1d2347;
+  }
+  html, body {
+    background: #000;
+    color: var(--fg);
+    font-family: 'Pretendard Variable', 'Pretendard', -apple-system, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .slide {
+    aspect-ratio: 16/9;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    background: var(--bg);
+    position: relative;
+    display: none;
+    padding: 5.5% 6%;
+    overflow: hidden;
+  }
+  .slide.active { display: flex; flex-direction: column; }
+
+  /* UI */
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .3s ease;
+    z-index: 100;
+  }
+  .counter {
+    position: fixed;
+    bottom: 16px;
+    right: 24px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 100;
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-hint {
+    position: fixed;
+    bottom: 16px;
+    left: 24px;
+    color: var(--muted);
+    font-size: 12px;
+    z-index: 100;
+  }
+  .nav-hint kbd {
+    background: #2a3154;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .chip {
+    display: inline-block;
+    background: rgba(255,217,61,.15);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 1.2em;
+  }
+  h1 { font-size: clamp(2.2rem, 4.5vw, 4rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.8rem, 3.2vw, 2.8rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 0.8em; }
+  h3 { font-size: clamp(1.1rem, 1.6vw, 1.5rem); font-weight: 700; line-height: 1.3; }
+  p { font-size: clamp(0.95rem, 1.3vw, 1.2rem); line-height: 1.6; color: #d1d5e0; }
+  .lead { font-size: clamp(1.1rem, 1.6vw, 1.5rem); color: #b8c0d9; font-weight: 400; line-height: 1.5; }
+  .accent { color: var(--accent); }
+  .a2 { color: var(--accent2); }
+  .a3 { color: var(--accent3); }
+  .a4 { color: var(--accent4); }
+
+  /* Slide 1 cover */
+  .cover { justify-content: center; align-items: flex-start; }
+  .cover .subtitle { color: var(--muted); font-size: 1.1rem; letter-spacing: 0.1em; margin-bottom: 1em; font-weight: 500; }
+  .cover h1 { margin-bottom: 0.4em; background: linear-gradient(135deg, #fff 0%, var(--accent) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .cover .tagline { font-size: 1.3rem; color: #b8c0d9; margin-top: 1em; font-weight: 300; }
+  .cover .ornament { position: absolute; right: -200px; bottom: -200px; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(255,217,61,.15) 0%, transparent 70%); filter: blur(30px); }
+  .cover .ornament2 { position: absolute; left: -150px; top: -150px; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(107,203,239,.12) 0%, transparent 70%); filter: blur(30px); }
+  .cover .meta { position: absolute; bottom: 6%; left: 6%; right: 6%; display: flex; justify-content: space-between; color: var(--muted); font-size: 0.9rem; border-top: 1px solid #2a3154; padding-top: 1em; }
+
+  /* Question slide */
+  .q-hero { display: flex; flex-direction: column; justify-content: center; height: 100%; gap: 1.5em; }
+  .q-hero .big-q { font-size: clamp(1.8rem, 3.2vw, 3rem); font-weight: 700; line-height: 1.3; }
+  .q-hero .big-q .mark { color: var(--accent); font-size: 1.3em; }
+
+  /* Two-case comparison */
+  .cases { display: grid; grid-template-columns: 1fr 1fr; gap: 2em; flex: 1; align-items: stretch; }
+  .case-card { background: var(--card); border-radius: 16px; padding: 2em; display: flex; flex-direction: column; border: 1px solid #2a3154; position: relative; overflow: hidden; }
+  .case-card .label { font-size: 0.8rem; color: var(--muted); font-weight: 600; letter-spacing: 0.1em; margin-bottom: 0.8em; }
+  .case-card .invention { font-size: 1.4rem; font-weight: 700; color: var(--fg); margin-bottom: 0.3em; }
+  .case-card .inventor { font-size: 1rem; color: var(--accent2); margin-bottom: 1.2em; }
+  .case-card .arrow { font-size: 2rem; color: var(--accent); margin: 0.5em 0; }
+  .case-card .winner { font-size: 1.1rem; color: #d1d5e0; line-height: 1.5; }
+  .case-card .winner b { color: var(--accent); font-weight: 700; }
+
+  /* Definition boxes */
+  .defs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5em; flex: 1; align-items: stretch; }
+  .def-box { background: linear-gradient(135deg, var(--card) 0%, var(--card2) 100%); border-radius: 16px; padding: 2em; border-left: 5px solid var(--accent); display: flex; flex-direction: column; }
+  .def-box.b2 { border-left-color: var(--accent2); }
+  .def-box .icon { font-size: 2.5rem; margin-bottom: 0.5em; }
+  .def-box .term { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5em; }
+  .def-box .eng { color: var(--muted); font-size: 0.9rem; margin-bottom: 1em; font-style: italic; }
+  .def-box .desc { font-size: 1rem; line-height: 1.6; color: #d1d5e0; }
+  .def-box ul { list-style: none; margin-top: 0.8em; }
+  .def-box li { padding: 0.3em 0; color: #c8d1e8; font-size: 0.95rem; }
+  .def-box li::before { content: "▸ "; color: var(--accent); }
+
+  /* 2x2 Matrix */
+  .matrix-wrap { display: grid; grid-template-columns: auto 1fr; gap: 1em; flex: 1; align-items: stretch; }
+  .y-axis { display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 600; color: var(--muted); font-size: 0.95rem; letter-spacing: 0.05em; }
+  .matrix-inner { display: grid; grid-template-rows: auto 1fr auto; gap: 0.5em; }
+  .matrix-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0.8em; flex: 1; }
+  .x-axis { text-align: center; font-weight: 600; color: var(--muted); font-size: 0.95rem; letter-spacing: 0.05em; }
+  .axis-row { display: flex; justify-content: space-between; padding: 0 2em; color: var(--muted); font-size: 0.8rem; }
+  .cell { background: var(--card); border-radius: 12px; padding: 1.2em; border: 1px solid #2a3154; display: flex; flex-direction: column; justify-content: space-between; transition: all .3s; position: relative; }
+  .cell .cell-id { position: absolute; top: 10px; right: 14px; font-size: 0.75rem; color: var(--muted); font-weight: 700; letter-spacing: 0.1em; }
+  .cell .strat { font-size: 1.15rem; font-weight: 800; margin-bottom: 0.3em; }
+  .cell .example { font-size: 0.85rem; color: #a8b0c8; line-height: 1.4; }
+  .cell.c1 { border-top: 4px solid var(--accent3); }
+  .cell.c1 .strat { color: var(--accent3); }
+  .cell.c2 { border-top: 4px solid var(--accent); }
+  .cell.c2 .strat { color: var(--accent); }
+  .cell.c3 { border-top: 4px solid var(--accent2); }
+  .cell.c3 .strat { color: var(--accent2); }
+  .cell.c4 { border-top: 4px solid var(--accent4); }
+  .cell.c4 .strat { color: var(--accent4); }
+
+  /* Strategy detail slide */
+  .strat-detail { display: grid; grid-template-columns: 1fr 1.3fr; gap: 2em; flex: 1; align-items: center; }
+  .strat-visual { display: flex; align-items: center; justify-content: center; }
+  .strat-big { font-size: clamp(4rem, 9vw, 8rem); font-weight: 900; letter-spacing: -0.04em; line-height: 0.9; text-align: center; }
+  .strat-info .cell-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-bottom: 1em; letter-spacing: 0.1em; }
+  .strat-info h2 { margin-bottom: 0.5em; }
+  .strat-info .condition { display: flex; gap: 1em; margin: 1em 0 1.5em 0; flex-wrap: wrap; }
+  .cond { background: var(--card); padding: 0.6em 1em; border-radius: 10px; font-size: 0.95rem; }
+  .cond b { color: var(--accent); }
+  .strat-info .desc { font-size: 1.1rem; line-height: 1.6; color: #d1d5e0; margin-bottom: 1em; }
+  .strat-info .ex { background: var(--card2); padding: 1em 1.2em; border-radius: 10px; border-left: 3px solid var(--accent); font-size: 0.95rem; line-height: 1.5; }
+  .strat-info .ex b { color: var(--accent); }
+
+  /* Dynamic / Dark side / Wine */
+  .story { display: flex; flex-direction: column; gap: 1.2em; flex: 1; justify-content: center; }
+  .story-box { background: var(--card); padding: 1.5em 1.8em; border-radius: 14px; border-left: 4px solid var(--accent2); }
+  .story-box.dark { border-left-color: var(--accent3); }
+  .story-box h3 { margin-bottom: 0.4em; color: var(--fg); }
+  .story-box .tag { font-size: 0.75rem; color: var(--accent2); letter-spacing: 0.1em; font-weight: 700; margin-bottom: 0.3em; }
+  .story-box.dark .tag { color: var(--accent3); }
+  .story-box p { font-size: 1rem; line-height: 1.6; }
+
+  /* vs comparison */
+  .vs-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1.5em; flex: 1; align-items: stretch; }
+  .vs-card { background: var(--card); border-radius: 14px; padding: 1.8em; display: flex; flex-direction: column; border-top: 4px solid var(--accent4); }
+  .vs-card.loser { border-top-color: var(--accent3); }
+  .vs-card .name { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.2em; }
+  .vs-card.winner .name { color: var(--accent4); }
+  .vs-card.loser .name { color: var(--accent3); }
+  .vs-card .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 1em; }
+  .vs-card ul { list-style: none; }
+  .vs-card li { padding: 0.45em 0; font-size: 0.95rem; color: #d1d5e0; border-bottom: 1px solid #2a3154; }
+  .vs-card li:last-child { border-bottom: none; }
+  .vs-card li::before { content: "• "; }
+  .vs-card.winner li::before { color: var(--accent4); }
+  .vs-card.loser li::before { color: var(--accent3); }
+  .vs-divider { display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 900; color: var(--muted); }
+
+  /* VARIM */
+  .varim { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1em; flex: 1; align-items: stretch; }
+  .varim-card { background: var(--card); border-radius: 12px; padding: 1.3em 1em; display: flex; flex-direction: column; text-align: center; border-top: 4px solid var(--accent); }
+  .varim-card:nth-child(2) { border-top-color: var(--accent2); }
+  .varim-card:nth-child(3) { border-top-color: var(--accent3); }
+  .varim-card:nth-child(4) { border-top-color: var(--accent4); }
+  .varim-card:nth-child(5) { border-top-color: #c389ff; }
+  .varim-card .letter { font-size: 3rem; font-weight: 900; line-height: 1; margin-bottom: 0.3em; color: var(--accent); }
+  .varim-card:nth-child(2) .letter { color: var(--accent2); }
+  .varim-card:nth-child(3) .letter { color: var(--accent3); }
+  .varim-card:nth-child(4) .letter { color: var(--accent4); }
+  .varim-card:nth-child(5) .letter { color: #c389ff; }
+  .varim-card .word { font-size: 1rem; font-weight: 700; margin-bottom: 0.4em; }
+  .varim-card .kor { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.8em; }
+  .varim-card .q { font-size: 0.8rem; line-height: 1.4; color: #b8c0d9; }
+
+  /* Summary */
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2em; flex: 1; align-items: stretch; }
+  .sum-card { background: var(--card); border-radius: 14px; padding: 1.5em; display: flex; flex-direction: column; }
+  .sum-card .num { font-size: 2.5rem; font-weight: 900; color: var(--accent); line-height: 1; margin-bottom: 0.3em; }
+  .sum-card:nth-child(2) .num { color: var(--accent2); }
+  .sum-card:nth-child(3) .num { color: var(--accent4); }
+  .sum-card h3 { margin-bottom: 0.5em; }
+  .sum-card p { font-size: 0.95rem; line-height: 1.55; }
+
+  /* Closing */
+  .closing { justify-content: center; align-items: center; text-align: center; }
+  .closing h1 { margin-bottom: 0.5em; background: linear-gradient(135deg, #fff, var(--accent)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .closing p { font-size: 1.3rem; color: #b8c0d9; max-width: 70%; margin: 0 auto; }
+
+  /* Table slide header */
+  .slide-header { margin-bottom: 1.2em; }
+  .slide-header .eyebrow { font-size: 0.85rem; color: var(--accent); font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.4em; }
+
+  /* Animation */
+  .slide.active > * { animation: fadeUp .5s cubic-bezier(.2,.8,.2,1) both; }
+  .slide.active > *:nth-child(2) { animation-delay: .08s; }
+  .slide.active > *:nth-child(3) { animation-delay: .16s; }
+  .slide.active > *:nth-child(4) { animation-delay: .24s; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter">1 / 14</div>
+<div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> 방향키로 이동</div>
+
+<div class="stage">
+
+<!-- 1. Cover -->
+<section class="slide cover active">
+  <div class="ornament"></div>
+  <div class="ornament2"></div>
+  <div class="subtitle">CHAPTER 9 · Allan Afuah, Business Model Innovation 2nd ed.</div>
+  <h1>보완자산<br>Complementary Assets</h1>
+  <p class="tagline">왜 발명한 사람이 아니라, 다른 사람이 돈을 벌까?</p>
+  <div class="meta">
+    <span>A Cornerstone of Profiting from Innovation</span>
+    <span>쉽게 읽는 14장 슬라이드</span>
+  </div>
+</section>
+
+<!-- 2. 도입 질문 -->
+<section class="slide">
+  <div class="chip">INTRODUCTION</div>
+  <div class="q-hero">
+    <div class="big-q">
+      <span class="accent">발명가</span>는 왜 자기 발명으로<br>
+      항상 돈을 벌지는 못할까<span class="mark">?</span>
+    </div>
+    <p class="lead">
+      UC Berkeley의 David Teece 교수는 두 가지 이상한 현상을 발견했다.<br>
+      <span class="a2">RC Cola</span>가 다이어트 콜라와 카페인프리 콜라를 <b>발명</b>했지만<br>
+      정작 돈은 <span class="accent">Coke와 Pepsi</span>가 벌었다.
+    </p>
+    <p class="lead" style="color:#8892b0;">그리고 영국 기업 <span class="a2">EMI</span>의 CAT 스캔 발명 이야기 역시 같은 패턴이었다.</p>
+  </div>
+</section>
+
+<!-- 3. 두 가지 결정적 사례 -->
+<section class="slide">
+  <div class="chip">핵심 사례 · The Puzzling Cases</div>
+  <h2>발명한 자 ≠ 돈 번 자</h2>
+  <div class="cases">
+    <div class="case-card">
+      <div class="label">CASE 1 · 음료 산업</div>
+      <div class="invention">다이어트 콜라 · 카페인프리 콜라</div>
+      <div class="inventor">발명 : RC Cola</div>
+      <div class="arrow">↓</div>
+      <div class="winner">하지만 가장 큰 이익은 <b>Coca-Cola와 Pepsi</b>가 가져갔다.</div>
+    </div>
+    <div class="case-card">
+      <div class="label">CASE 2 · 의료 산업</div>
+      <div class="invention">CAT 스캐너</div>
+      <div class="inventor">발명 : EMI (영국) · 1979 노벨의학상</div>
+      <div class="arrow">↓</div>
+      <div class="winner">하지만 가장 큰 이익은 <b>GE와 Siemens</b>가 가져갔다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 두 가지 핵심 변수 -->
+<section class="slide">
+  <div class="chip">THE TWO VARIABLES</div>
+  <h2>Teece 교수의 답 : 두 가지 변수가 결정한다</h2>
+  <div class="defs">
+    <div class="def-box">
+      <div class="icon">🏗️</div>
+      <div class="term">보완자산</div>
+      <div class="eng">Complementary Assets</div>
+      <div class="desc">발명을 <b>상업화</b>하는 데 필요한 자원.<br>발명 그 자체가 아니라, 시장에 전달하기 위한 인프라다.</div>
+      <ul>
+        <li>브랜드 평판</li>
+        <li>매대·진열 공간</li>
+        <li>마케팅·영업조직</li>
+        <li>제조·유통 채널</li>
+        <li>보완 기술</li>
+      </ul>
+    </div>
+    <div class="def-box b2">
+      <div class="icon">🎯</div>
+      <div class="term">모방 가능성</div>
+      <div class="eng">Imitability</div>
+      <div class="desc">발명이 얼마나 쉽게 <b>복제 · 대체 · 뛰어넘어질</b> 수 있는가.</div>
+      <ul>
+        <li>낮음 : 특허·저작권으로 보호</li>
+        <li>높음 : 누구나 쉽게 따라 할 수 있음</li>
+      </ul>
+      <p style="margin-top:1em; font-size:0.95rem; color:#b8c0d9;">이 두 축이 교차하는 순간, <span class="accent">4가지 전략 시나리오</span>가 나온다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Teece Matrix -->
+<section class="slide">
+  <div class="chip">TEECE MODEL · 2×2 MATRIX</div>
+  <h2>4개의 셀, 4개의 전략</h2>
+  <div class="matrix-wrap">
+    <div class="y-axis">← 모방 쉬움 &nbsp;&nbsp;&nbsp; 모방성 &nbsp;&nbsp;&nbsp; 모방 어려움 →</div>
+    <div class="matrix-inner">
+      <div class="matrix-grid">
+        <div class="cell c3">
+          <div class="cell-id">CELL III</div>
+          <div><div class="strat">Block 또는 Team up</div><div class="example">모방 어려움 + 보완자산 희소<br>→ 특허 제약회사의 전형</div></div>
+        </div>
+        <div class="cell c4">
+          <div class="cell-id">CELL IV</div>
+          <div><div class="strat">Block</div><div class="example">모방 어려움 + 보완자산 흔함<br>→ 저작권 보호 소프트웨어</div></div>
+        </div>
+        <div class="cell c1">
+          <div class="cell-id">CELL I</div>
+          <div><div class="strat">Run</div><div class="example">모방 쉬움 + 보완자산 흔함<br>→ 모바일 앱 대부분</div></div>
+        </div>
+        <div class="cell c2">
+          <div class="cell-id">CELL II</div>
+          <div><div class="strat">Team up</div><div class="example">모방 쉬움 + 보완자산 희소<br>→ RC Cola, EMI의 상황</div></div>
+        </div>
+      </div>
+      <div class="x-axis">← 흔함 / 중요하지 않음 &nbsp;&nbsp;&nbsp; 보완자산 &nbsp;&nbsp;&nbsp; 희소 / 중요 →</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Run -->
+<section class="slide">
+  <div class="chip" style="background:rgba(255,107,107,.15); color:var(--accent3);">CELL I</div>
+  <div class="strat-detail">
+    <div class="strat-visual">
+      <div class="strat-big a3">RUN<br><span style="font-size:0.4em; color:#8892b0; font-weight:500;">계속 달린다</span></div>
+    </div>
+    <div class="strat-info">
+      <h2>계속 혁신해서 앞서가라</h2>
+      <div class="condition">
+        <div class="cond">모방 <b>쉬움</b></div>
+        <div class="cond">보완자산 <b>흔함</b></div>
+      </div>
+      <div class="desc">
+        경쟁자가 따라잡기 전에 <b class="a3">다음 혁신</b>으로 이미 넘어가 있어야 한다.<br>
+        멈추는 순간 따라잡힌다.
+      </div>
+      <div class="ex"><b>예시</b> · 스마트폰 앱 시장. 복제가 쉽고 앱스토어라는 유통망은 누구나 쓴다. 살아남으려면 계속 새 기능·새 앱으로 달려야 한다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Team up -->
+<section class="slide">
+  <div class="chip" style="background:rgba(255,217,61,.15); color:var(--accent);">CELL II</div>
+  <div class="strat-detail">
+    <div class="strat-visual">
+      <div class="strat-big accent">TEAM<br>UP<br><span style="font-size:0.35em; color:#8892b0; font-weight:500;">손을 잡아라</span></div>
+    </div>
+    <div class="strat-info">
+      <h2>보완자산을 가진 자와 협력하라</h2>
+      <div class="condition">
+        <div class="cond">모방 <b>쉬움</b></div>
+        <div class="cond">보완자산 <b>희소·중요</b></div>
+      </div>
+      <div class="desc">
+        조인트벤처, 전략적 제휴, M&A 등으로 보완자산에 접근한다.<br>
+        <b class="accent">협상은 빠르게</b> — 상대가 따라 만들거나 더 나은 걸 먼저 내놓기 전에.
+      </div>
+      <div class="ex"><b>RC Cola의 반성</b> · Pepsi에게 "함께 하면 Coke보다 먼저 다이어트 시장을 잡을 수 있다"고 설득했다면 결과가 달랐을 것.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Block / Team up -->
+<section class="slide">
+  <div class="chip" style="background:rgba(107,203,239,.15); color:var(--accent2);">CELL III</div>
+  <div class="strat-detail">
+    <div class="strat-visual">
+      <div class="strat-big a2">BLOCK<br>or<br>TEAM UP<br><span style="font-size:0.3em; color:#8892b0; font-weight:500;">막거나 · 손잡거나</span></div>
+    </div>
+    <div class="strat-info">
+      <h2>둘 다 가졌다면 막고, 아니면 협력하라</h2>
+      <div class="condition">
+        <div class="cond">모방 <b>어려움</b></div>
+        <div class="cond">보완자산 <b>희소·중요</b></div>
+      </div>
+      <div class="desc">
+        발명자가 보완자산까지 가졌다면 <b class="a2">Block</b>으로 시장을 독점.<br>
+        보완자산이 남의 것이라면 싸우지 말고 <b class="a2">Team up</b>. 싸우면 <span style="color:var(--accent3);">변호사만 돈 번다.</span>
+      </div>
+      <div class="ex"><b>예시</b> · 제약 산업의 특허 신약. 스타트업이 약을 개발하면 대형 제약사가 임상·영업·유통을 제공하며 합병·인수하는 구조가 표준이다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Block -->
+<section class="slide">
+  <div class="chip" style="background:rgba(81,207,102,.15); color:var(--accent4);">CELL IV</div>
+  <div class="strat-detail">
+    <div class="strat-visual">
+      <div class="strat-big a4">BLOCK<br><span style="font-size:0.4em; color:#8892b0; font-weight:500;">울타리를 쳐라</span></div>
+    </div>
+    <div class="strat-info">
+      <h2>지식재산권으로 방어하라</h2>
+      <div class="condition">
+        <div class="cond">모방 <b>어려움</b></div>
+        <div class="cond">보완자산 <b>흔함</b></div>
+      </div>
+      <div class="desc">
+        특허·저작권·영업비밀로 <b class="a4">모방을 막는</b> 것만으로 충분하다.<br>
+        유통망이나 브랜드 같은 보완자산이 특별히 필요 없는 상황.
+      </div>
+      <div class="ex"><b>예시</b> · 저작권으로 보호되는 인기 소프트웨어. 인터넷이라는 유통 채널은 모두가 쓸 수 있고, 필요한 건 복제를 막는 법적 방패뿐.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Dynamic strategy -->
+<section class="slide">
+  <div class="slide-header">
+    <div class="eyebrow">DYNAMICS · 전략은 고정되지 않는다</div>
+    <h2>시간이 지나면 전략도 바뀐다</h2>
+  </div>
+  <div class="story">
+    <div class="story-box">
+      <div class="tag">POINT 1</div>
+      <h3>동시에 여러 전략을 쓴다</h3>
+      <p>많은 기업이 <b class="a2">Block + Run</b>을 함께 운영한다. 기존 제품의 지식재산권은 방어하면서, 그것을 대체할 다음 발명을 먼저 만든다.</p>
+    </div>
+    <div class="story-box">
+      <div class="tag">POINT 2 · INTEL CASE</div>
+      <h3>매트릭스를 "거스르는" 영리함</h3>
+      <p>1970년대 말 Intel은 셀 IV 상황에서 Block이 아니라 <b class="a2">Team up</b>을 택했다. 경쟁사에게 마이크로프로세서 아키텍처를 <b>일부러 복제하게 두어</b> 업계 표준으로 만들었다.<br>
+      표준이 되자마자? <b class="accent">즉시 Block + Run</b>으로 전환 — 누구도 복제 못 하게 막고, 새 세대 칩을 계속 쏟아냈다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 11. Dark side - Blockbuster vs Netflix -->
+<section class="slide">
+  <div class="slide-header">
+    <div class="eyebrow">THE DARK SIDE · 보완자산의 어두운 면</div>
+    <h2>때로는 보완자산이 발목을 잡는다</h2>
+  </div>
+  <div class="vs-grid">
+    <div class="vs-card winner">
+      <div class="name">Netflix</div>
+      <div class="sub">온라인 DVD 대여 · 신규 진입자</div>
+      <ul>
+        <li>저비용 지역에 소수의 물류센터만</li>
+        <li>오프라인 매장 <b>불필요</b></li>
+        <li>인터넷 기반 구독 모델</li>
+        <li>낮은 고정비 → 높은 확장성</li>
+      </ul>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="vs-card loser">
+      <div class="name">Blockbuster</div>
+      <div class="sub">기존 강자 · 매장 수백 개 보유</div>
+      <ul>
+        <li>오프라인 매장이 원래 <b>강점</b></li>
+        <li>온라인 진입 시에도 매장 유지</li>
+        <li>"반납은 매장에서"라는 하이브리드</li>
+        <li>막대한 매장 운영비 → <b>파산</b></li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:1em; color:#b8c0d9; font-size:1rem;">💡 Forbes : <i>"가진 것을 레버리지하려는 시도는 늘 논리적으로 보인다. 하지만 빠른 길이 항상 최선은 아니다. 때로는 핵심 자산을 <b class="accent">기꺼이 잊어야</b> 한다."</i></p>
+</section>
+
+<!-- 12. VARIM -->
+<section class="slide">
+  <div class="slide-header">
+    <div class="eyebrow">FRAMEWORK · 인수·결합 전 실사 도구</div>
+    <h2>VARIM 프레임워크</h2>
+  </div>
+  <p class="lead" style="margin-bottom:1.2em;">보완자산과 인수한 발명을 결합했을 때 정말 수익이 날까? 다섯 가지 질문으로 점검한다.</p>
+  <div class="varim">
+    <div class="varim-card">
+      <div class="letter">V</div>
+      <div class="word">Value</div>
+      <div class="kor">가치</div>
+      <div class="q">고객이 가치 있다고 느끼는 혜택을 제공하는가?</div>
+    </div>
+    <div class="varim-card">
+      <div class="letter">A</div>
+      <div class="word">Adaptability</div>
+      <div class="kor">적응·확장성</div>
+      <div class="q">새로운 고객 요구에 맞춰 수익성 있게 확장되는가?</div>
+    </div>
+    <div class="varim-card">
+      <div class="letter">R</div>
+      <div class="word">Rareness</div>
+      <div class="kor">희소성</div>
+      <div class="q">이 혜택을 제공하는 유일한 조합인가? 아니면 최고인가?</div>
+    </div>
+    <div class="varim-card">
+      <div class="letter">I</div>
+      <div class="word">Inimitability</div>
+      <div class="kor">모방 불가능성</div>
+      <div class="q">경쟁자가 모방·대체·추월하기 어려운가?</div>
+    </div>
+    <div class="varim-card">
+      <div class="letter">M</div>
+      <div class="word">Monetization</div>
+      <div class="kor">수익화</div>
+      <div class="q">실제로 이 조합이 돈(이익)으로 전환되는가?</div>
+    </div>
+  </div>
+</section>
+
+<!-- 13. Summary -->
+<section class="slide">
+  <div class="slide-header">
+    <div class="eyebrow">TAKEAWAYS · 한눈에 정리</div>
+    <h2>기억할 세 가지</h2>
+  </div>
+  <div class="summary-grid">
+    <div class="sum-card">
+      <div class="num">01</div>
+      <h3>발명만으로는 부족하다</h3>
+      <p>돈을 버는 건 발명 그 자체가 아니라 <b class="accent">상업화할 수 있는 보완자산</b>이다. 브랜드, 유통, 영업 — 이것이 진짜 엔진이다.</p>
+    </div>
+    <div class="sum-card">
+      <div class="num">02</div>
+      <h3>전략은 상황이 결정한다</h3>
+      <p>모방성과 보완자산 희소성이 만드는 <b class="a2">2×2 매트릭스</b>에서 Run · Team up · Block 중 최적 전략이 달라진다. 그리고 시간에 따라 바뀐다.</p>
+    </div>
+    <div class="sum-card">
+      <div class="num">03</div>
+      <h3>과거의 자산이 독이 되기도</h3>
+      <p>Blockbuster처럼 <b class="a4">기존 보완자산에 집착</b>하면 새 모델에 밀린다. 때로는 버릴 줄 알아야 한다. Teece 모델만으로 부족할 때, <b class="a4">VARIM</b>으로 보완하라.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14. Closing -->
+<section class="slide closing">
+  <div class="ornament"></div>
+  <div class="ornament2"></div>
+  <h1>발명이 전부가 아니다</h1>
+  <p>좋은 아이디어보다, 그것을 <span style="color:var(--accent);">시장에 전달하는 자산</span>이<br>누구의 손에 있는지가 더 중요하다.</p>
+  <p style="margin-top:2.5em; font-size:0.9rem; color:var(--muted);">— Allan Afuah, Business Model Innovation, Ch. 9 —</p>
+</section>
+
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+
+  function show(i) {
+    slides[current].classList.remove('active');
+    current = (i + total) % total;
+    slides[current].classList.add('active');
+    counter.textContent = `${current + 1} / ${total}`;
+    progress.style.width = `${((current + 1) / total) * 100}%`;
+  }
+  show(0);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    else if (e.key === 'Home') { show(0); }
+    else if (e.key === 'End') { show(total - 1); }
+  });
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+  });
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('kbd')) return;
+    const x = e.clientX / window.innerWidth;
+    if (x > 0.7) show(current + 1);
+    else if (x < 0.3) show(current - 1);
+  });
+</script>
+</body>
+</html>
